@@ -27,13 +27,13 @@
 
 ### 方式一：通过 Agent Skills CLI 安装（推荐）
 ```bash
-npx skills add <your-github-username>/proxifier-unified-manager
+npx skills add LckAndLove/proxifier_unified_manager
 ```
 
 ### 方式二：克隆仓库执行安装脚本（自动适配 Antigravity / Claude Code / Codex / Cursor）
 ```bash
-git clone https://github.com/<your-github-username>/proxifier-unified-manager.git
-cd proxifier-unified-manager
+git clone https://github.com/LckAndLove/proxifier_unified_manager.git
+cd proxifier_unified_manager
 ./install.sh
 ```
 
