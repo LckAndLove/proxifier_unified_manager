@@ -19,7 +19,24 @@ googleweblight.com doubleclick.net googlesyndication.com googleadservices.com
 googletagmanager.com google-analytics.com gvt1.com gvt2.com gvt3.com withgoogle.com recaptcha.net
 """.split()
 OPENAI = "openai.com chatgpt.com oaistatic.com oaiusercontent.com oaistatsig.com cdn.openaimerge.com".split()
-PRESETS = {"google-antigravity": GOOGLE, "openai": OPENAI}
+GITHUB = "github.com github.dev github.io githubassets.com githubusercontent.com githubcopilot.com ghcr.io githubstatus.com git.io".split()
+# GitHub's published, service-specific endpoints on shared providers are exact matches.
+GITHUB_EXACT = """
+default.exp-tas.com
+production-copilot-host.webpubsub.azure.com
+production-copilot-host-centralus.webpubsub.azure.com
+production-copilot-host-centralus-02.webpubsub.azure.com
+production-copilot-host-westus.webpubsub.azure.com
+production-copilot-host-westus3.webpubsub.azure.com
+production-copilot-host-eastasia.webpubsub.azure.com
+production-copilot-host-austriaeast.webpubsub.azure.com
+mavenregistryv2prod.blob.core.windows.net
+npmregistryv2prod.blob.core.windows.net
+nugetregistryv2prod.blob.core.windows.net
+rubygemsregistryv2prod.blob.core.windows.net
+""".split()
+PRESETS = {"google-antigravity": GOOGLE, "openai": OPENAI, "github": GITHUB}
+EXACT_PRESETS = {"github": GITHUB_EXACT}
 HOST = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,62}")
 APP = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._+-]*\.exe", re.I)
 CORE_RULE = "Proxifier upstream direct"
@@ -56,7 +73,7 @@ def fresh_profile():
     return root
 
 
-def stage(root, name, domains, host, port, upstream_apps=(), replace=()):
+def stage(root, name, domains, host, port, upstream_apps=(), replace=(), *, exact_domains=()):
     if root.tag != "ProxifierProfile" or root.get("platform") != "Windows" or root.get("version") != "102":
         raise ValueError("Expected a Windows Proxifier v4 version 102 profile export.")
     rules, proxies = root.find("RuleList"), root.find("ProxyList")
@@ -76,7 +93,9 @@ def stage(root, name, domains, host, port, upstream_apps=(), replace=()):
         raise ValueError("Rule name already exists; use --replace-rule to replace it.")
 
     requested_domains = list(dict.fromkeys(d.strip().lower().rstrip(".") for d in domains))
-    if not requested_domains or any(not HOST.fullmatch(d) for d in requested_domains):
+    exact = list(dict.fromkeys(d.strip().lower().rstrip(".") for d in exact_domains))
+    all_domains = requested_domains + exact
+    if not all_domains or any(not HOST.fullmatch(d) for d in all_domains):
         raise ValueError("Provide DNS suffixes such as example.com, without wildcard or scheme.")
     for app in upstream_apps:
         if not APP.fullmatch(app):
@@ -124,7 +143,8 @@ def stage(root, name, domains, host, port, upstream_apps=(), replace=()):
         quoted = [f'"{a}"' if " " in a else a for a in upstream_apps]
         applications.text = "; ".join(dict.fromkeys(filter(None, old + quoted)))
 
-    targets = "; ".join(v for d in requested_domains for v in (d, "*." + d))
+    suffix_targets = [v for d in requested_domains for v in (d, "*." + d)]
+    targets = "; ".join(dict.fromkeys(suffix_targets + exact))
     rules.insert(list(rules).index(defaults[0]),
                  rule(name, "Proxy", targets=targets, proxy=existing.get("id")))
 
@@ -147,7 +167,9 @@ def main():
             raise ValueError("Output must have a .ppx extension.")
         root = ET.parse(args.input).getroot() if args.input is not None else fresh_profile()
         domains = [domain for preset in args.preset for domain in PRESETS[preset]] + args.domain
-        stage(root, args.name, domains, args.host, args.port, args.direct_app, args.replace_rule)
+        exact = [domain for preset in args.preset for domain in EXACT_PRESETS.get(preset, ())]
+        stage(root, args.name, domains, args.host, args.port, args.direct_app, args.replace_rule,
+              exact_domains=exact)
         # Serialize first, then create exclusively. Never truncate an existing profile.
         data = ET.tostring(root, encoding="utf-8", xml_declaration=True)
         with args.output.open("xb") as out:
