@@ -5,7 +5,7 @@ set -euo pipefail
 SKILL_NAME="proxifier_unified_manager"
 
 if [[ "$(uname -s)" != "Darwin" ]]; then
-  echo "Error: ${SKILL_NAME} is designed specifically for macOS." >&2
+  echo "Error: ${SKILL_NAME} install.sh is macOS-only; on Windows use the Agent Skills CLI." >&2
   exit 1
 fi
 
@@ -23,7 +23,8 @@ install_to_dir() {
   if [[ "${SRC_DIR}" != "${dest}" ]]; then
     cp -f "${SRC_DIR}/SKILL.md" "${dest}/SKILL.md"
     cp -f "${SRC_DIR}/scripts/manage_rules.py" "${dest}/scripts/manage_rules.py"
-    cp -f "${SRC_DIR}/references/macos-app-patterns.md" "${dest}/references/macos-app-patterns.md"
+    cp -f "${SRC_DIR}/scripts/windows_profile.py" "${dest}/scripts/windows_profile.py"
+    cp -f "${SRC_DIR}"/references/*.md "${dest}/references/"
   fi
   chmod +x "${dest}/scripts/manage_rules.py"
   echo "  [OK] Installed -> ${dest}"

@@ -1,60 +1,31 @@
-# macOS Proxifier Unified Manager (`proxifier_unified_manager`)
+# Proxifier Unified Manager
 
-专为 **macOS + Proxifier v3** 打造的零操心 AI Agent 技能（支持 **Antigravity / Claude Code / Codex / Cursor**，也可作为独立零依赖 CLI 工具直接运行）。
+面向 **macOS Proxifier v3** 和 **Windows Proxifier Standard v4** 的 Agent 技能。Mac 保留原有软件识别、代理探测和规则管理；Windows 支持从现有 PPX 生成新配置，合并域名并保留无关规则。
 
-用户无需懂端口号、无需找子进程、无需手动点开 Proxifier 编辑 `.ppx` 文件——**只需告诉 AI 哪个软件或什么场景需要走代理（或直连），或者想开启代理软件的局域网共享，AI 即可全自动探测、配置、无弹窗热重载并闭环验证。**
+## 安装
 
----
+两平台均可使用 Agent Skills CLI：
 
-## 核心解决的四大痛点
-
-1. **自动识别并打通上游代理与局域网共享（Allow LAN）**
-   - 自动扫描本机已安装的代理客户端（**Shadowrocket 小火箭、Clash Verge Rev、FlClash、Mihomo Party / Sparkle、ClashX、Surge、V2rayU、SFM sing-box、Loon、Stash**）。
-   - 实时进行 `SOCKS5` / `HTTP CONNECT` 协议握手探测与本机局域网 IP、macOS 防火墙检测。
-   - 对 Clash / Mihomo 系列支持通过本地控制器一键自动开启 `Allow LAN`；对小火箭 / Surge / V2rayU 等提供精确到按钮级的两步开启指引及手机/虚拟机局域网连接参数。
-2. **深度穿透 macOS 多进程架构（告别“加了主程序还是连不上”）**
-   - 递归解析 `.app/Contents` 全层级原生 Mach-O (`MH_EXECUTE`) 可执行文件（精准捕获隐藏在 `Frameworks/*.framework/Versions/*/Helpers/` 下的 Chromium/Electron `Helper (Renderer)`、`Codex (Service)`、`language_server`、`XPCServices` 等真实发包进程）。
-   - 支持中文俗称映射（如 `电报`、`谷歌浏览器`、`英雄联盟`、`微信`、`闲鱼`）与 Spotlight 本地化应用检索，自动识别 `PATH` 命令行脚本的底层运行时（避免误把 `node`/`python3` 全局代理导致国内接口异常）。
-3. **“大一统”零弹窗、零残留架构**
-   - 彻底根治 Proxifier v3 因默认配置名 `default` 触发的 *"You didn't save active profile with a name"* 保存弹窗。
-   - 锁定沙盒唯一主配置 `Proxifier.ppx`（`SettingsActiveProfile = "Proxifier"`），通过 `System Events` 菜单无感热重载，保持原生窗口标题 `Proxifier`，桌面与下载目录**零临时文件残留**。
-4. **内置防回环死锁与防 DNS 污染护栏**
-   - 自动置顶 `Localhost` 与 `Proxy Core Bypass`（强制放行所有主流代理客户端内核直连，杜绝 `Proxifier -> 代理软件 -> Proxifier` 死循环断流），默认开启远端代理 DNS 解析（`ViaProxy=true`）。
-
----
-
-## 一键安装
-
-### 方式一：通过 Agent Skills CLI 安装（推荐）
 ```bash
 npx skills add LckAndLove/proxifier_unified_manager
 ```
 
-### 方式二：克隆仓库执行安装脚本（自动适配 Antigravity / Claude Code / Codex / Cursor）
-```bash
-git clone https://github.com/LckAndLove/proxifier_unified_manager.git
-cd proxifier_unified_manager
-./install.sh
+macOS 也可以克隆仓库后运行 `./install.sh`，扫描并安装到本机常见客户端的技能目录。Windows 不运行该 Bash 安装脚本。
+
+## Windows：Google 和 Antigravity 合用一条规则
+
+应用发请求和浏览器登录都需要覆盖时，按目标域名匹配，不填程序名或安装路径。这样既能覆盖 Antigravity 独立 App，也能覆盖它打开的 Google 登录页。其他目标继续按原有配置处理。
+
+```powershell
+py -3 scripts/windows_profile.py --input "<原配置.ppx>" --output "<新配置.ppx>" `
+  --preset google-antigravity --port <Clash SOCKS5 端口> --direct-app verge-mihomo.exe
 ```
 
-> 如本机尚未安装 Proxifier，可通过 Homebrew 一键安装：`brew install --cask proxifier`
+请先核实实际端口和代理核心程序名。脚本只生成新文件，不会替换当前配置或发起登录。首次使用可省略 `--input`；合并已有条目时用 `--replace-rule` 指定旧规则名。加载、验证与回滚见 [Windows 使用指南](references/windows.md)。
 
----
+## macOS
 
-## 安装后怎么用？（自然语言零操心对话示例）
-
-装好技能后，直接对 AI 说人话即可：
-
-- **按软件名添加代理**：“帮我把 Cursor / 电报 / Claude / Google Chrome 加进 Proxifier 代理”
-- **按问题症状自动诊断**：“我在终端 `git clone` 和 `brew install` 太慢了，帮我配下规则”、“拳头客户端更新不动，帮我加速”
-- **国内软件防误伤直连**：“微信 / 飞书 / 闲鱼用起来有点卡，帮我在 Proxifier 里排除掉直连”
-- **开启局域网连接共享**：“帮我打开代理软件的局域网连接，我手机/虚拟机要连 Mac 的代理”
-- **新机全盘自动配置**：“我刚装好 Proxifier，扫描一下我电脑上装的软件，自动把需要的代理规则配好”
-
----
-
-## 命令行独立使用速查（零第三方依赖，纯 Python 3 标准库）
-
+原来的本地 Python 工具保持兼容。常用命令：
 ```bash
 SCRIPT="$HOME/.agents/skills/proxifier_unified_manager/scripts/manage_rules.py"
 
@@ -84,21 +55,7 @@ python3 "$SCRIPT" --set-proxy --auto
 python3 "$SCRIPT" --doctor --fix
 ```
 
----
-
-## 目录结构
-
-```text
-proxifier_unified_manager/
-├── SKILL.md                         # AI Agent 核心工作流与决策规范
-├── scripts/
-│   └── manage_rules.py              # 零依赖全功能自动化引擎（Python 3 标准库）
-├── references/
-│   └── macos-app-patterns.md        # macOS 多进程模型与主流代理软件局域网开启手册
-├── install.sh                       # 多 AI 客户端通用一键安装脚本
-├── LICENSE                          # MIT 开源协议
-└── README.md                        # 使用文档
-```
+更多见 [macOS 工作流](references/macos-workflows.md) 和 [应用及代理客户端参考](references/macos-app-patterns.md)。
 
 ## License
 
