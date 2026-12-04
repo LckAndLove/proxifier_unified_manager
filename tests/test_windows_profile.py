@@ -60,6 +60,21 @@ class ProfileTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             stage(p, "Combined", ["google.com"], "localhost", 1080)
 
+    def test_cli_combines_google_and_openai_presets(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d, "new.ppx")
+            command = [sys.executable, "scripts/windows_profile.py", "--output", str(p),
+                       "--preset", "google-antigravity", "--preset", "openai", "--port", "7897"]
+            subprocess.run(command, check=True, capture_output=True)
+            rules = ET.parse(p).findall("./RuleList/Rule[Action]")
+            proxy = [r for r in rules if r.find("Action").get("type") == "Proxy"]
+            self.assertEqual(len(proxy), 1)
+            self.assertIsNone(proxy[0].find("Applications"))
+            targets = proxy[0].findtext("Targets").split("; ")
+            for domain in ("*.chatgpt.com", "*.openai.com", "*.oaiusercontent.com", "*.antigravity.google"):
+                self.assertIn(domain, targets)
+            self.assertNotIn("*.auth0.com", targets)
+
     def test_cli_stages_and_never_overwrites(self):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d, "new.ppx")

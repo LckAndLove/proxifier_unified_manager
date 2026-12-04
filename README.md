@@ -21,6 +21,8 @@ py -3 scripts/windows_profile.py --input "<原配置.ppx>" --output "<新配置.
   --preset google-antigravity --port <Clash SOCKS5 端口> --direct-app verge-mihomo.exe
 ```
 
+也要让 ChatGPT、Codex 和 OpenAI API 走同一条规则？追加 `--preset openai` 即可。
+
 请先核实实际端口和代理核心程序名。脚本只生成新文件，不会替换当前配置或发起登录。首次使用可省略 `--input`；合并已有条目时用 `--replace-rule` 指定旧规则名。加载、验证与回滚见 [Windows 使用指南](references/windows.md)。
 
 ## macOS

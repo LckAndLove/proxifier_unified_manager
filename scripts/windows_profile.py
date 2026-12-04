@@ -18,6 +18,8 @@ appspot.com firebaseapp.com firebaseio.com firebase.com web.app run.app
 googleweblight.com doubleclick.net googlesyndication.com googleadservices.com
 googletagmanager.com google-analytics.com gvt1.com gvt2.com gvt3.com withgoogle.com recaptcha.net
 """.split()
+OPENAI = "openai.com chatgpt.com oaistatic.com oaiusercontent.com oaistatsig.com cdn.openaimerge.com".split()
+PRESETS = {"google-antigravity": GOOGLE, "openai": OPENAI}
 HOST = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,62}")
 APP = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._+-]*\.exe", re.I)
 CORE_RULE = "Proxifier upstream direct"
@@ -131,7 +133,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, help="Exported/active PPX; omit only for a fresh profile.")
     parser.add_argument("--output", type=Path, required=True, help="New PPX file; never overwrites.")
-    parser.add_argument("--preset", choices=["google-antigravity"])
+    parser.add_argument("--preset", action="append", choices=PRESETS, default=[],
+                        help="Repeat to combine presets into one destination rule.")
     parser.add_argument("--domain", action="append", default=[])
     parser.add_argument("--name", default="Google + Antigravity")
     parser.add_argument("--host", default="127.0.0.1")
@@ -143,7 +146,7 @@ def main():
         if args.output.suffix.lower() != ".ppx":
             raise ValueError("Output must have a .ppx extension.")
         root = ET.parse(args.input).getroot() if args.input is not None else fresh_profile()
-        domains = (GOOGLE if args.preset else []) + args.domain
+        domains = [domain for preset in args.preset for domain in PRESETS[preset]] + args.domain
         stage(root, args.name, domains, args.host, args.port, args.direct_app, args.replace_rule)
         # Serialize first, then create exclusively. Never truncate an existing profile.
         data = ET.tostring(root, encoding="utf-8", xml_declaration=True)
